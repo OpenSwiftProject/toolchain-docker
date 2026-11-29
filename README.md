@@ -5,6 +5,12 @@ The image includes the Swift compiler, GNUstep Objective-C/Foundation runtime,
 and the matching SwiftPM/LLBuild toolchain needed for `swift build`,
 `swift run`, and `swift test`.
 
+This revision adds **unreleased imported-class metadata support** for
+[swift#2](https://github.com/OpenSwiftProject/swift/issues/2). Its smoke fixture
+and the matching example no longer provide `ObjCInteropShim.c`. They require
+both the new runtime and the compiler's matching imported-reference enum layout;
+the published alpha.3 image cannot run this shim-free revision.
+
 The shipped OpenSwift compiler, runtime, and package-manager components are
 built from OpenSwiftProject forks, not from local machine artifacts:
 
@@ -78,6 +84,10 @@ Use immutable tags for reproducible testing and moving aliases for the latest pu
 ## Build Locally
 
 This build is intentionally heavy. Use an arm64 Ubuntu 24.04 environment with enough disk space.
+Until the metadata changes are merged, select the corresponding Swift candidate
+revision explicitly instead of the default branch; a build from the old Swift
+revision will fail the new smoke tests. Local validation uses the image name
+`openswift/runtime-metadata:test`, not a published version tag.
 
 ```sh
 SWIFT_REVISION=$(git ls-remote https://github.com/OpenSwiftProject/swift.git \
@@ -146,11 +156,24 @@ The `Toolchain package regression` workflow builds and tests pull requests and
   fixture and a checkout of the real `OpenSwiftProject/toolchain-example`;
 - the real example's manual shared-library runner and direct Swift allocation.
 
-Neither package may contain the selector shim or per-class linker aliases.
-The compiler and example selector changes are merged, and the gate has passed
-against their default branches for `6.3-alpha.3`. Manual runs can select
-candidate `swift_ref`/`example_ref` branches. For future dependent changes,
-land the compiler and example prerequisites before publishing the toolchain.
+Both packages also verify canonical metadata/type lookup, casts, generic
+containers, nested Optional layout and values, and Objective-C lifetime through
+Swift value witnesses. Both SwiftPM and the manual runner use direct Swift
+allocation; there is no factory-isolation gate.
+
+Neither package may contain the runtime shim, selector shim, or per-class
+linker aliases. The earlier selector-only gate passed against the default
+branches for `6.3-alpha.3`; that is not validation of these new metadata changes.
+Manual runs can select candidate `swift_ref`/`example_ref` branches. Land the
+matching compiler/runtime and example prerequisites before publishing a new
+toolchain. GNUstep client code must be rebuilt because the corrected imported
+reference enum layout is incompatible with earlier alpha compiler output.
+
+Local validation on **2026-10-07** passed this complete release smoke gate using
+`openswift/runtime-metadata:test`: a newly source-built frontend, matching
+compiler support libraries, and `libswiftCore`, together with the existing
+selector image's SwiftPM/Foundation companions. This is not a fresh end-to-end
+Docker/CI rebuild or a published release; those remain delivery gates.
 
 The `Build and publish toolchain image` workflow can publish manually or from a git tag push. It uses GitHub's built-in `GITHUB_TOKEN` to push to GitHub Container Registry, so no Docker Hub secrets are required.
 
@@ -225,6 +248,13 @@ SWIFT_BUILD_SUBDIR=openswift-gnustep-linux-aarch64
 
 Keep Swift's LLVM, Clang, and stdlib build products under the same wrapper build root. Passing a separate impl-level `--build-dir` can split the LLVM and Swift stdlib build directories and make stdlib configuration fail to find `LLVMConfig.cmake`.
 
+The Linux standard library and SwiftPM dependencies retain the native Swift
+class ABI (`SWIFT_STDLIB_ENABLE_OBJC_INTEROP=FALSE`, `--swift-objc-interop=0`).
+Imported GNUstep classes are supported separately through
+`SWIFT_RUNTIME_ENABLE_GNUSTEP_OBJC_INTEROP=TRUE` and the GNUstep prefix.
+`libswiftCore` links libobjc2, not GNUstep Foundation. Do not globally enable
+Darwin's runtime interop layout as a shortcut; it changes the native Linux ABI.
+
 ## Relationship To toolchain-example
 
 `OpenSwiftProject/toolchain-example` defaults to this image:
@@ -249,10 +279,9 @@ Testing `@Test`; each launches the built GNUstep Objective-C demo and verifies
 its output. This milestone does not claim that a SwiftPM test target can yet
 directly import the Objective-C target.
 
-This is also not complete, Darwin-equivalent GNUstep Objective-C interop. The
-SwiftPM smoke keeps the same remaining runtime workaround as `toolchain-example`:
-
-- `ObjCInteropShim.c` for missing Swift runtime Objective-C metadata entry points.
+This is not complete, Darwin-equivalent GNUstep Objective-C interop. The
+SwiftPM smoke and matching example are shim-free: imported Objective-C classes
+use uniqued wrapper metadata and Objective-C value witnesses in `libswiftCore`.
 
 Selector registration now uses native GNUstep records and the compiler-emitted
 image initializer. Imported class references use Clang's GNUstep reference
@@ -262,11 +291,13 @@ The Linux image still lacks the Swift `ObjectiveC` module/overlay needed by
 source-level `#selector`. The selector-only runtime regression intentionally
 uses SIL literals to test the ABI independently of that platform/overlay gap.
 
-The demo also keeps `MakeObjCGreeter()` behind an explicit factory-isolation
-gate. That gate crosses the runtime (`swift#2`) and IRGen (`swift#3`) work; it is
-not a separate upstream issue. Direct Swift allocation passes the manual smoke
-with the runtime shim, but semantic runtime metadata correctness, Swift-defined
-Objective-C classes/subclasses, and general bridging remain separate work.
+Swift-defined classes within GNUstep-interoperating compilation units (including
+Objective-C classes/subclasses), protocol metadata/conformances, weak/unowned
+references, general Foundation bridging, and tagged-object transport through
+native Linux `AnyObject`/bridge-object generic layouts remain separate work.
+Imported Objective-C mirrors are opaque; this does not expose their ivars as
+Swift fields. Runtime validation remains Linux ARM64, not every IR-tested
+architecture.
 
 Those remain tracked runtime/IRGen issues and do not block the package-manager
 workflow itself.
