@@ -4,13 +4,18 @@ set -euo pipefail
 OPEN_SWIFT_SOURCE_ROOT="${OPEN_SWIFT_SOURCE_ROOT:-/work/OpenSwiftProject/swift-projects}"
 OPEN_SWIFT_TOOLCHAIN_DESTDIR="${OPEN_SWIFT_TOOLCHAIN_DESTDIR:-/opt/openswift/swift-6.3-gnustep}"
 OPEN_SWIFT_BOOTSTRAP_TOOLCHAIN="${OPEN_SWIFT_BOOTSTRAP_TOOLCHAIN:-/opt/openswift-bootstrap/usr}"
+GNUSTEP_PREFIX="${GNUSTEP_PREFIX:-/opt/openswift/gnustep}"
 BUILD_JOBS="${BUILD_JOBS:-3}"
 
 SWIFT_ROOT="$OPEN_SWIFT_SOURCE_ROOT/swift"
 SWIFT_BUILD_SUBDIR="${SWIFT_BUILD_SUBDIR:-openswift-gnustep-linux-aarch64}"
 SWIFT_CMAKE_OPTIONS=(
   -USWIFT_DARWIN_SUPPORTED_ARCHS
-  -DSWIFT_STDLIB_ENABLE_OBJC_INTEROP:BOOL=TRUE
+  # Keep the native Linux Swift ABI for the stdlib and SwiftPM dependencies.
+  # GNUstep imported-class support is a separate runtime capability.
+  -DSWIFT_STDLIB_ENABLE_OBJC_INTEROP:BOOL=FALSE
+  -DSWIFT_RUNTIME_ENABLE_GNUSTEP_OBJC_INTEROP:BOOL=TRUE
+  "-DCMAKE_PREFIX_PATH:PATH=$GNUSTEP_PREFIX"
   "-DSWIFT_EXPERIMENTAL_EXTRA_FLAGS:STRING=-Xllvm;-sil-disable-pass=code-sinking"
 )
 COMMON_CMAKE_OPTIONS=(
@@ -92,7 +97,7 @@ echo "== Build OpenSwift stage-1 host toolchain =="
   --skip-early-swift-driver \
   --extra-swift-cmake-options="${SWIFT_CMAKE_OPTIONS[*]}" \
   --extra-cmake-options="${COMMON_CMAKE_OPTIONS[*]}" \
-  --swift-objc-interop=1 \
+  --swift-objc-interop=0 \
   --install-llvm \
   --install-swift \
   --install-foundation \
