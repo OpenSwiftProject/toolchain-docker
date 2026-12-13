@@ -67,6 +67,7 @@ check_dynamic_dependencies() {
 }
 
 check_dynamic_dependencies "$OPEN_SWIFT_TOOLCHAIN/bin/swift-package"
+check_dynamic_dependencies "$OPEN_SWIFT_TOOLCHAIN/lib/swift/linux/libswiftCore.so"
 check_dynamic_dependencies "$OPEN_SWIFT_TOOLCHAIN/lib/libIndexStore.so"
 check_dynamic_dependencies "$OPEN_SWIFT_TOOLCHAIN/lib/swift/pm/ManifestAPI/libPackageDescription.so"
 

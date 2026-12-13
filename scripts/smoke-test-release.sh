@@ -10,8 +10,9 @@ EXAMPLE_DIR="$(cd "$EXAMPLE_DIR" && pwd -P)"
 for package in "$ROOT_DIR/tests/swiftpm-objc-smoke" "$EXAMPLE_DIR"; do
   test -f "$package/Package.swift"
   if [[ -f "$package/DemoKit/DarwinSelectorRefs.c" ]] ||
+    [[ -f "$package/DemoKit/ObjCInteropShim.c" ]] ||
     grep -q -- '--defsym' "$package/Package.swift"; then
-    echo "error: release smoke requires an alias-free, selector-shim-free package: $package" >&2
+    echo "error: release smoke requires an alias-free, shim-free package: $package" >&2
     exit 1
   fi
 done

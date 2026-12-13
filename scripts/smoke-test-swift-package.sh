@@ -80,6 +80,7 @@ run_configuration() {
   grep -Fq "Swift saw class: NSString" <<<"$output"
   grep -Fq "Swift saw class: NSObject" <<<"$output"
   grep -Fq "Swift verified GNUstep selectors" <<<"$output"
+  grep -Fq "Swift verified GNUstep metadata and lifetime" <<<"$output"
 }
 
 run_configuration debug
