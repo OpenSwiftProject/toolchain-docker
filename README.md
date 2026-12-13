@@ -251,7 +251,7 @@ Keep Swift's LLVM, Clang, and stdlib build products under the same wrapper build
 The Linux standard library and SwiftPM dependencies retain the native Swift
 class ABI (`SWIFT_STDLIB_ENABLE_OBJC_INTEROP=FALSE`, `--swift-objc-interop=0`).
 Imported GNUstep classes are supported separately through
-`SWIFT_RUNTIME_ENABLE_GNUSTEP_OBJC_INTEROP=TRUE` and the GNUstep prefix.
+`SWIFT_STDLIB_OBJC_RUNTIME_VENDOR=gnustep` and the GNUstep prefix.
 `libswiftCore` links libobjc2, not GNUstep Foundation. Do not globally enable
 Darwin's runtime interop layout as a shortcut; it changes the native Linux ABI.
 

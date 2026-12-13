@@ -14,7 +14,7 @@ SWIFT_CMAKE_OPTIONS=(
   # Keep the native Linux Swift ABI for the stdlib and SwiftPM dependencies.
   # GNUstep imported-class support is a separate runtime capability.
   -DSWIFT_STDLIB_ENABLE_OBJC_INTEROP:BOOL=FALSE
-  -DSWIFT_RUNTIME_ENABLE_GNUSTEP_OBJC_INTEROP:BOOL=TRUE
+  -DSWIFT_STDLIB_OBJC_RUNTIME_VENDOR:STRING=gnustep
   "-DCMAKE_PREFIX_PATH:PATH=$GNUSTEP_PREFIX"
   "-DSWIFT_EXPERIMENTAL_EXTRA_FLAGS:STRING=-Xllvm;-sil-disable-pass=code-sinking"
 )
